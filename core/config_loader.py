@@ -55,13 +55,24 @@ class ConfigLoader:
         data: dict[str, Any], key: str, default: int,
         minimum: int, maximum: int
     ) -> int:
-        """Returns data[key] if it is an int >= minimum, else default."""
+        """Returns data[key] if it is an int in [minimum, maximum].
+
+        Args:
+            data: The parsed JSON object.
+            key: The key to read.
+            default: Value used when the key is missing or invalid.
+            minimum: Smallest accepted value.
+            maximum: Largest accepted value.
+
+        Returns:
+            The valid value, or the default.
+        """
         if key not in data:
             _warn(f"Missing key '{key}'. Using default: {default}")
             return default
         value = data[key]
         if isinstance(value, bool) or not isinstance(value, int):
-            _warn(f"'{key}' must be an integer, got {value!r}. "  # 'hola'
+            _warn(f"'{key}' must be an integer, got {value!r}. "
                   f"Using default: {default}")
             return default
         if not minimum <= value <= maximum:
@@ -72,7 +83,7 @@ class ConfigLoader:
 
     @staticmethod
     def _get_str(data: dict[str, Any], key: str, default: str) -> str:
-        """Returns data[key] if it is a non-empty string, else default."""
+        """Returns data[key] if it is a usable file name, else default."""
         if key not in data:
             _warn(f"Missing key '{key}'. Using default: {default}")
             return default
@@ -97,25 +108,24 @@ class ConfigLoader:
             return list(DEFAULT_LEVELS)
         raw = data["levels"]
         if not isinstance(raw, list):
-            _warn("'levels' must be a list of [width, height]. "
+            _warn("'levels' must be a list of levels "
+                  "({\"width\": w, \"height\": h} or [w, h]). "
                   "Using default levels.")
             return list(DEFAULT_LEVELS)
+        if len(raw) > MAX_LEVELS:
+            _warn(f"Too many levels ({len(raw)}). "
+                  f"Only the first {MAX_LEVELS} are used.")
+            raw = raw[:MAX_LEVELS]
 
         levels: list[tuple[int, int]] = []
         for index, level in enumerate(raw, start=1):
-            if (
-                isinstance(level, list)
-                and len(level) == 2
-                and all(
-                    isinstance(v, int)
-                    and not isinstance(v, bool)
-                    and v >= MIN_LEVEL_SIZE
-                    for v in level
-                )
-            ):
-                levels.append((level[0], level[1]))
+            size = ConfigLoader._parse_level(level)
+            if size is None:
+                _warn(f"Invalid level #{index}: {level!r}. Sizes must be "
+                      f"between {MIN_LEVEL_SIZE} and {MAX_LEVEL_SIZE}. "
+                      "Skipping it.")
             else:
-                _warn(f"Invalid level #{index}: {level!r}. Skipping it.")
+                levels.append(size)
 
         if not levels:
             _warn("No valid levels found. Using default levels.")
@@ -134,6 +144,43 @@ class ConfigLoader:
             if not stripped.startswith("#"):
                 valid_lines.append(line)
         return "\n".join(valid_lines)
+
+    @staticmethod
+    def _read_config(file_path: str) -> Config:
+        """Reads and validates the file. Handles the expected errors."""
+        try:
+            with open(file_path, "r", encoding="utf-8") as file:
+                content = file.read(MAX_FILE_SIZE + 1)
+        except (OSError, UnicodeDecodeError) as error:
+            _warn(f"Cannot read '{file_path}': {error}. "
+                  "Using default values.")
+            return ConfigLoader._default_config()
+        if len(content) > MAX_FILE_SIZE:
+            _warn(f"'{file_path}' is too large (over {MAX_FILE_SIZE} "
+                  "bytes). Using default values.")
+            return ConfigLoader._default_config()
+
+        content = ConfigLoader.remove_comments(content)
+
+        try:
+            data = json.loads(content)
+        except (ValueError, RecursionError) as error:
+            _warn(f"Invalid JSON: {error}. Using default values.")
+            return ConfigLoader._default_config()
+
+        if not isinstance(data, dict):
+            _warn("The config root must be a JSON object. "
+                  "Using default values.")
+            return ConfigLoader._default_config()
+
+        get_int = ConfigLoader._get_int
+        return Config(
+            lives=get_int(
+                data, "lives", DEFAULT_LIVES, MIN_LIVES, MAX_LIVES),
+            
+        )
+
+
 
     @staticmethod
     def load_config(file_path: str) -> Config:
