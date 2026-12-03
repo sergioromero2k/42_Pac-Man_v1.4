@@ -101,6 +101,24 @@ class ConfigLoader:
         return value
 
     @staticmethod
+    def _parse_level(level: Any) -> tuple[int, int] | None:
+        """Returns (width, height) from [w, h] or {"width", "height"}."""
+        if isinstance(level, dict):
+            level = [level.get("width"), level.get("height")]
+        if (
+            isinstance(level, list)
+            and len(level) == 2
+            and all(
+                isinstance(v, int)
+                and not isinstance(v, bool)
+                and MIN_LEVEL_SIZE <= v <= MAX_LEVEL_SIZE
+                for v in level
+            )
+        ):
+            return (level[0], level[1])
+        return None
+
+    @staticmethod
     def _get_levels(data: dict[str, Any]) -> list[tuple[int, int]]:
         """Returns the valid (width, height) levels, or the defaults."""
         if "levels" not in data:
@@ -177,55 +195,39 @@ class ConfigLoader:
         return Config(
             lives=get_int(
                 data, "lives", DEFAULT_LIVES, MIN_LIVES, MAX_LIVES),
-            
+            points_per_pacgum=get_int(
+                data, "points_per_pacgum", DEFAULT_POINTS_PER_PACGUM,
+                MIN_POINTS, MAX_POINTS),
+            points_per_super_pacgum=get_int(
+                data, "points_per_super_pacgum",
+                DEFAULT_POINTS_PER_SUPER_PACGUM, MIN_POINTS, MAX_POINTS),
+            points_per_ghost=get_int(
+                data, "points_per_ghost", DEFAULT_POINTS_PER_GHOST,
+                MIN_POINTS, MAX_POINTS),
+            seed=get_int(
+                data, "seed", DEFAULT_SEED, MIN_SEED, MAX_SEED),
+            level_max_time=get_int(
+                data, "level_max_time", DEFAULT_LEVEL_MAX_TIME,
+                MIN_LEVEL_TIME, MAX_LEVEL_TIME),
+            levels=ConfigLoader._get_levels(data),
+            highscore_filename=ConfigLoader._get_str(
+                data, "highscore_filename", DEFAULT_HIGHSCORE_FILENAME),
         )
-
-
 
     @staticmethod
     def load_config(file_path: str) -> Config:
-        """Loads, parses and validates the config file, returning a Config."""
+        """Loads, parses and validates the config file.
 
+        Args:
+            file_path: Path to the JSON config file.
+
+        Returns:
+            A valid Config. It never raises: on any problem the affected
+            values (or the whole config) fall back to safe defaults.
+        """
         try:
-            with open(file_path, "r", encoding="utf-8") as file:
-                content = file.read()
-        except (OSError, UnicodeDecodeError) as error:
-            _warn(f"Cannot read '{file_path}': {error}. Using default values.")
+            return ConfigLoader._read_config(file_path)
+        except Exception as error:
+            _warn(f"Unexpected error while loading '{file_path}': "
+                  f"{error}. Using default values.")
             return ConfigLoader._default_config()
-
-        # Quitar comentarios
-        content = ConfigLoader.remove_comments(content)
-
-        # Parsear JSON
-        try:
-            data = json.loads(content)
-        except json.JSONDecodeError as e:
-            print(f"[Warning Invalid JSON: {e}. Using default values.]")
-            return ConfigLoader._default_config()
-
-        if not isinstance(data, dict):
-            _warn("The config root must be a JSON object. "
-                  " Using default values.")
-            return ConfigLoader._default_config()
-
-        # Cree un alias, nombre mas corto...
-        get_int = ConfigLoader._get_int
-        get_levels = ConfigLoader._get_levels
-        get_str = ConfigLoader._get_str
-
-        # Validar valores
-        return Config(
-            lives=get_int(data, "lives", DEFAULT_LIVES, 1),
-            pacgum_points=get_int(
-                data, "pacgum_points", DEFAULT_PACGUM_POINTS, 0),
-            super_pacgum_points=get_int(
-                data, "super_pacgum_points",
-                DEFAULT_SUPER_PACGUM_POINTS, 0),
-            ghost_points=get_int(
-                data, "ghost_points", DEFAULT_GHOST_POINTS, 0),
-            seed=get_int(data, "seed", DEFAULT_SEED, 1),
-            max_time=get_int(data, "max_time", DEFAULT_MAX_TIME, 1),
-            levels=get_levels(data),
-            highscore_filename=get_str(
-                data, "highscore_filename", DEFAULT_HIGHSCORE_FILENAME),
-        )
