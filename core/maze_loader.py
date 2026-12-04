@@ -43,7 +43,8 @@ class MazeLoader:
         try:
             maze_gen = MazeGenerator(size=size, perfect=False, seed=seed)
         except Exception as e:
-            raise MazeLoaderError(f"Maze generation failed: {e}") from e
+            raise MazeLoaderError(
+                f"Maze generation failed for size {size}: {e}") from e
 
         original_maze = maze_gen.maze
         room_width, room_height = size
@@ -72,6 +73,7 @@ class MazeLoader:
 
         if not paths:
             raise MazeLoaderError(
-                "The generator returned a maze without corridors.")
+                f"The generator returned a maze without corridors "
+                f"for size {size}.")
 
         return Maze(walls, paths, final_width, final_height)
