@@ -34,3 +34,8 @@ Explicacion de subject_v1.5 - Hasta Mandatory part
 | `arcade.Text(...).draw()` | `mlx_string_put` | Sí (MLX no centra: hay que calcular la x) |
 | `draw_line`, `draw_lrbt_rectangle_filled` | Ninguno (solo `mlx_pixel_put` e imágenes) | No |
 | `arcade.View` | Ninguno (MLX no tiene pantallas) | Dudoso |
+
+
+config.py           OK, OK, OK
+config_loader.py    OK, OK, OK
+maze_loader.py      OK, 

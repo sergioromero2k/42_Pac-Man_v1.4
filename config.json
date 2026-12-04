@@ -1,13 +1,22 @@
+# Pac-Man configuration
 {
     "lives": 3,
-    "pacgum_points": 10,
-    "super_pacgum_points": 50,
-    "ghost_points": 200,
+    "points_per_pacgum": 10,
+    "points_per_super_pacgum": 50,
+    "points_per_ghost": 200,
     "seed": 42,
-    "max_time": 90,
+    "level_max_time": 90,
     "levels": [
-        [20, 10], [20, 10], [22, 12], [22, 12], [24, 14],
-        [24, 14], [26, 16], [26, 16], [28, 18], [30, 20]
+        {"width": 20, "height": 10},
+        {"width": 20, "height": 10},
+        {"width": 22, "height": 12},
+        {"width": 22, "height": 12},
+        {"width": 24, "height": 14},
+        {"width": 24, "height": 14},
+        {"width": 26, "height": 16},
+        {"width": 26, "height": 16},
+        {"width": 28, "height": 18},
+        {"width": 30, "height": 20}
     ],
     "highscore_filename": "data/highscore.json"
-}
+}w
