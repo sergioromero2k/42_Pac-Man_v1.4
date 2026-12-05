@@ -24,19 +24,21 @@ class Maze:
     def _nearest_path(self, target: tuple[int, int]) -> tuple[int, int]:
         """Returns the walkable tile closest to target."""
         tx, ty = target
-        return min(self.paths,
-                   key=lambda p: (abs(p[0] - tx) + abs(p[1] - ty), p))
+        return min(
+            self.paths,
+            key=lambda p: (abs(p[0] - tx) + abs(p[1] - ty), p)
+        )
 
     def get_center_position(self) -> tuple[int, int]:
-        """Returns the walkable tile closest to the maze center."""
+        """Returns the path tile closest to the maze center."""
         return self._nearest_path(
-            (self.maze_width//2), (self.maze_height // 2))
+            (self.maze_width // 2, self.maze_height // 2)
+        )
 
     def get_corners(self) -> list[tuple[int, int]]:
-        """Returns the four corner positions of the maze."""
+        """Returns the path tiles closest to the four corners."""
+        w, h = self.maze_width, self.maze_height
         return [
-            (0, 0),
-            (self.maze_width - 1, 0),
-            (0, self.maze_height - 1),
-            (self.maze_width - 1, self.maze_height - 1),
+            self._nearest_path(corner)
+            for corner in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
         ]

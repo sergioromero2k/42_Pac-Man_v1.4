@@ -20,16 +20,25 @@ class Entity:
         self.spawn_position: tuple[int, int] = spawn_position
 
     def move(self, direction: Direction) -> bool:
-        """Attempts to move in the given direction,
-        returns True if successful."""
+        """Attempts to move one tile in the given direction.
+
+        The current direction is only updated when the move succeeds,
+        so the entity never ends up "facing" a wall.
+
+        Args:
+            direction: The direction to move towards.
+
+        Returns:
+            True if the entity moved, False if the tile is a wall.
+        """
         dx, dy = DIRECTION_DELTAS[direction]
 
         current_x, current_y = self.current_position
         new_position = (current_x + dx, current_y + dy)
-        self.current_direction = direction
 
         if self.maze_reference.is_path(new_position):
             self.current_position = new_position
+            self.current_direction = direction
             return True
 
         return False
