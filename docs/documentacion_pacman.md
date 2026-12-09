@@ -2,7 +2,7 @@
 
 ### Descripción
 La clase `Config` almacena los valores de configuración del juego Pac-Man.
-Se utiliza el decorador @dataclass para evitar tener que escribir manualmente el método __init__. Se utiliza frozen=True para impedir que los valoresde configuración puedan modificarse después de crear el objeto.
+Se utiliza el decorador @dataclass para evitar tener que escribir manualmente el método __init__. Se utiliza frozen=True para impedir que los valores de configuración puedan modificarse después de crear el objeto.
 
 | Elemento | Qué es |
 |---|---|
@@ -46,4 +46,9 @@ Convierte un archivo cualquiera, y puede venir roto, en un `Config` siempre vál
 | `_parse_level(level)` | Valida **un** nivel (`[w, h]` o `{"width", "height"}`, de 5 a 50) y lo devuelve como tupla, o `None` si no vale. |
 
 
-## 03 MazeLoader
+| Archivo | Para qué sirve |
+|---|---|
+| `maze_loader.py` | Traductor. Coge el laberinto del generador externo (números con bits de paredes) y lo convierte en tu Maze, con un conjunto de paredes y otro de pasillos. Si el generador falla, lanza `MazeLoaderError`. |
+| `entity.py` | Base común de todo lo que se mueve por el laberinto (Player y Ghost). Guarda posición, dirección y punto de aparición. `move` avanza una casilla solo si es pasillo. `respawn` lo devuelve a su sitio. |
+| `player.py` | Pac-Man. Hereda de Entity y añade vidas, puntuación y el control: guarda la dirección que pide el jugador (`handle_input`) y `update` lo mueve según el tiempo transcurrido. `_step` intenta girar hacia lo que pide el jugador y, si hay pared, sigue recto. |
+| `pacgum_placer.py` | Repartidor de pacgums. Pone una super en cada esquina y una normal en cada pasillo, menos en el punto de aparición del jugador. |
