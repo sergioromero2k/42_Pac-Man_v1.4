@@ -52,3 +52,34 @@ Convierte un archivo cualquiera, y puede venir roto, en un `Config` siempre vál
 | `entity.py` | Base común de todo lo que se mueve por el laberinto (Player y Ghost). Guarda posición, dirección y punto de aparición. `move` avanza una casilla solo si es pasillo. `respawn` lo devuelve a su sitio. |
 | `player.py` | Pac-Man. Hereda de Entity y añade vidas, puntuación y el control: guarda la dirección que pide el jugador (`handle_input`) y `update` lo mueve según el tiempo transcurrido. `_step` intenta girar hacia lo que pide el jugador y, si hay pared, sigue recto. |
 | `pacgum_placer.py` | Repartidor de pacgums. Pone una super en cada esquina y una normal en cada pasillo, menos en el punto de aparición del jugador. |
+
+DIA-1 - ORGANIZACION
+
+DIA-2
+config.py           OK
+config_loader.py    OK
+
+DIA-3
+maze_loader.py      OK
+maze.py             OK
+
+DIA-4
+entity.py           OK
+player.py           OK
+
+DIA-5
+pacgum.py           OK
+pacgum_placer.py    OK
+
+DIA-6
+ghost.py            OK,
+pathfinding.py      OK
+
+DIA-7
+enum.py             OK
+maze.py             OK
+ghost.py            OK
+ghost_ai.py         OK, OK
+
+
+DIA-8

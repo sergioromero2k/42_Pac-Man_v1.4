@@ -2,6 +2,7 @@ from core.models.entity import Entity
 from core.maze import Maze
 from core.enums import Direction, GhostMode, DIRECTION_DELTAS
 from core.pathfinding import bfs_path
+from core.ghost_ai import chase_target
 
 
 class Ghost(Entity):
@@ -21,6 +22,9 @@ class Ghost(Entity):
                  speed: float = DEFAULT_SPEED,
                  ) -> None:
         """Initializes the ghost with its starting mode and identity.
+
+        Args:
+            ghost_id: 0 Blinky, 1 Pinky, 2 Inky, 3 Clyde.
 
         Raises:
             ValueError: If speed is not positive.
@@ -42,12 +46,16 @@ class Ghost(Entity):
 
     def update(self,
                delta_time: float,
-               player_position: tuple[int, int]) -> None:
+               player_position: tuple[int, int],
+               player_direction: Direction = Direction.NONE,
+               blinky_position: tuple[int, int] | None = None) -> None:
         """Advances the ghost according to the elapsed time.
 
         Args:
             delta_time: Seconds since the previous update.
             player_position: Tile where the player currently is.
+            player_direction: Direction the player is facing.
+            blinky_position: Tile where Blinky is (used by Inky).
         """
         if delta_time <= 0:
             return
@@ -55,23 +63,31 @@ class Ghost(Entity):
         step_time = 1.0 / self.speed
         while self._time_accumulator >= step_time:
             self._time_accumulator -= step_time
-            direction = self.get_next_move(player_position)
+            direction = self.get_next_move(
+                player_position, player_direction, blinky_position)
             if direction != Direction.NONE:
                 self.move(direction)
 
-    def get_next_move(self, player_position: tuple[int, int]) -> Direction:
+    def get_next_move(self,
+                      player_position: tuple[int, int],
+                      player_direction: Direction = Direction.NONE,
+                      blinky_position: tuple[int, int] | None = None
+                      ) -> Direction:
         """Calculates the next direction to move based on the current mode.
 
-        Chasing and returning home follow the shortest path (BFS);
-        frightened ghosts move away from the player.
+        Chasing uses this ghost's own target tile (see ghost_ai) and BFS;
+        returning home (EATEN) also uses BFS; frightened ghosts flee.
         """
+        if self.current_mode == GhostMode.FRIGHTENED:
+            self.target_position = player_position
+            return self._flee_direction()
+
         if self.current_mode == GhostMode.EATEN:
             self.target_position = self.spawn_position
         else:
-            self.target_position = player_position
-
-        if self.current_mode == GhostMode.FRIGHTENED:
-            return self._flee_direction()
+            self.target_position = chase_target(
+                self.ghost_id, self.maze_reference, self.current_position,
+                player_position, player_direction, blinky_position)
         return self._direction_towards(self.target_position)
 
     def _direction_towards(self, target: tuple[int, int]) -> Direction:

@@ -29,6 +29,10 @@ class Maze:
             key=lambda p: (abs(p[0] - tx) + abs(p[1] - ty), p)
         )
 
+    def nearest_path_tile(self, target: tuple[int, int]) -> tuple[int, int]:
+        """Returns the path tile closest to the target tile."""
+        return self._nearest_path(target)
+
     def get_center_position(self) -> tuple[int, int]:
         """Returns the path tile closest to the maze center."""
         return self._nearest_path(
