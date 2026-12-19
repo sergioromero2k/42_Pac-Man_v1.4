@@ -36,6 +36,35 @@ Explicacion de subject_v1.5 - Hasta Mandatory part
 | `arcade.View` | Ninguno (MLX no tiene pantallas) | Dudoso |
 
 
-config.py           OK, OK, OK
-config_loader.py    OK, OK, OK
-maze_loader.py      OK, 
+
+DIA-1 - ORGANIZACION
+
+DIA-2
+config.py           OK
+config_loader.py    OK
+
+DIA-3
+maze_loader.py      OK
+maze.py             OK
+
+DIA-4
+entity.py           OK
+player.py           OK
+
+DIA-5
+pacgum.py           OK
+pacgum_placer.py    OK
+
+DIA-6
+ghost.py            OK,
+pathfinding.py      OK
+
+DIA-7
+enum.py             OK
+maze.py             OK
+ghost.py            OK
+ghost_ai.py         OK, OK
+
+DIA-8
+ghost.py            OK
+pathfinding.py      OK

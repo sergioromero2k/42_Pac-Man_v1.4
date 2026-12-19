@@ -30,7 +30,7 @@ config = Config(
 )
 ```
 
-## 02 ConfigLoader
+## ConfigLoader
 Convierte un archivo cualquiera, y puede venir roto, en un `Config` siempre válido, y el resto del juego solo conoce al `Config`.
 
 | Función | Qué hace |
@@ -46,6 +46,7 @@ Convierte un archivo cualquiera, y puede venir roto, en un `Config` siempre vál
 | `_parse_level(level)` | Valida **un** nivel (`[w, h]` o `{"width", "height"}`, de 5 a 50) y lo devuelve como tupla, o `None` si no vale. |
 
 
+## Pathfinding
 | Archivo | Para qué sirve |
 |---|---|
 | `maze_loader.py` | Traductor. Coge el laberinto del generador externo (números con bits de paredes) y lo convierte en tu Maze, con un conjunto de paredes y otro de pasillos. Si el generador falla, lanza `MazeLoaderError`. |
@@ -53,33 +54,20 @@ Convierte un archivo cualquiera, y puede venir roto, en un `Config` siempre vál
 | `player.py` | Pac-Man. Hereda de Entity y añade vidas, puntuación y el control: guarda la dirección que pide el jugador (`handle_input`) y `update` lo mueve según el tiempo transcurrido. `_step` intenta girar hacia lo que pide el jugador y, si hay pared, sigue recto. |
 | `pacgum_placer.py` | Repartidor de pacgums. Pone una super en cada esquina y una normal en cada pasillo, menos en el punto de aparición del jugador. |
 
-DIA-1 - ORGANIZACION
 
-DIA-2
-config.py           OK
-config_loader.py    OK
+## Ghost
 
-DIA-3
-maze_loader.py      OK
-maze.py             OK
-
-DIA-4
-entity.py           OK
-player.py           OK
-
-DIA-5
-pacgum.py           OK
-pacgum_placer.py    OK
-
-DIA-6
-ghost.py            OK,
-pathfinding.py      OK
-
-DIA-7
-enum.py             OK
-maze.py             OK
-ghost.py            OK
-ghost_ai.py         OK, OK
-
-
-DIA-8
+| Función | Qué hace |
+|---|---|
+| `__init__()` | Inicializa el fantasma con su posición, dirección, velocidad, estado y temporizadores. |
+| `is_edible()` | Comprueba si el fantasma puede ser comido. |
+| `become_frightened()` | Cambia el estado a asustado y activa su temporizador. |
+| `get_eaten()` | Marca al fantasma como comido si estaba asustado. |
+| `change_mode()` | Cambia el estado del fantasma. |
+| `update()` | Actualiza los temporizadores y controla el movimiento del fantasma. |
+| `_current_speed()` | Calcula la velocidad según el estado del fantasma. |
+| `_tick_timers()` | Actualiza los temporizadores y cambia de estado cuando terminan. |
+| `get_next_move()` | Decide hacia dónde moverse según el estado del fantasma. |
+| `_direction_towards()` | Calcula la dirección hacia el objetivo usando el camino más corto (BFS). |
+| `_flee_direction()` | Calcula la dirección para alejarse del jugador. |
+| `respawn()` | Reinicia al fantasma en su posición inicial y en estado CHASE. |
