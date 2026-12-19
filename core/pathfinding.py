@@ -18,33 +18,28 @@ def _neighbors(maze: Maze, tile: Tile) -> list[Tile]:
     return result
 
 
-def reachable_tiles(maze: Maze, start: Tile) -> set[Tile]:
-    """Returns every path tile that can be reached from start."""
+def bfs_distances(maze: Maze, start: Tile) -> dict[Tile, int]:
+    """Returns the walking distance (in steps) from start to every tile."""
     if not maze.is_path(start):
-        return set()
-    visited = {start}
+        return {}
+    distances = {start: 0}
     queue = deque([start])
     while queue:
         current = queue.popleft()
         for neighbor in _neighbors(maze, current):
-            if neighbor not in visited:
-                visited.add(neighbor)
+            if neighbor not in distances:
+                distances[neighbor] = distances[current] + 1
                 queue.append(neighbor)
-    return visited
+    return distances
+
+
+def reachable_tiles(maze: Maze, start: Tile) -> set[Tile]:
+    """Returns every path tile that can be reached from start."""
+    return set(bfs_distances(maze, start))
 
 
 def bfs_path(maze: Maze, start: Tile, goal: Tile) -> list[Tile]:
-    """Finds the shortest path between two tiles using BFS.
-
-    Args:
-        maze: The level maze.
-        start: Tile where the path begins.
-        goal: Tile where the path ends.
-
-    Returns:
-        The tiles to walk through, excluding start and including goal.
-        Empty if start equals goal or if there is no path.
-    """
+    """Finds the shortest path between two tiles using BFS."""
     if start == goal or not maze.is_path(start) or not maze.is_path(goal):
         return []
 

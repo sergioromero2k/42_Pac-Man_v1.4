@@ -1,15 +1,25 @@
 from core.models.entity import Entity
 from core.maze import Maze
 from core.enums import Direction, GhostMode, DIRECTION_DELTAS
-from core.pathfinding import bfs_path
+from core.pathfinding import bfs_path, bfs_distances
 from core.ghost_ai import chase_target
 
 
 class Ghost(Entity):
-    """Represents an enemy ghost with autonomous chase/flee behavior."""
+    """Represents an enemy ghost with autonomous chase/flee behavior.
 
-    MAX_DELTA_TIME = 0.1    # same cap as the player
-    DEFAULT_SPEED = 7.0     # tiles per second (slower than the player)
+    Its mode works as a small state machine with timers:
+    CHASE -> FRIGHTENED (super-pacgum, lasts FRIGHTENED_DURATION)
+          -> CHASE (timer ends) or EATEN (player eats it)
+    EATEN -> walks home -> waits HOUSE_DELAY -> CHASE
+    """
+
+    MAX_DELTA_TIME = 0.1            # same cap as the player
+    DEFAULT_SPEED = 7.0             # tiles per second
+    FRIGHTENED_DURATION = 8.0       # seconds a super-pacgum lasts
+    FRIGHTENED_SPEED_FACTOR = 0.6   # frightened ghosts are slower
+    EATEN_SPEED_FACTOR = 2.0        # eaten ghosts rush back home
+    HOUSE_DELAY = 2.0               # seconds waiting at home before chasing
 
     def __init__(self,
                  current_position: tuple[int, int],
@@ -43,13 +53,58 @@ class Ghost(Entity):
         self.target_position: tuple[int, int] = spawn_position
         self.speed: float = speed
         self._time_accumulator: float = 0.0
+        self._frightened_time_left: float = 0.0
+        self._house_time_left: float = self.HOUSE_DELAY
+
+    # ---- mode changes -------------------------------------------------
+
+    def is_edible(self) -> bool:
+        """Returns True while the player can eat this ghost."""
+        return self.current_mode == GhostMode.FRIGHTENED
+
+    def become_frightened(self, duration: float | None = None) -> None:
+        """Makes the ghost edible (or restarts its timer if already so).
+
+        Eaten ghosts are not affected: they are already heading home.
+
+        Args:
+            duration: Seconds to stay frightened (default: the constant).
+        """
+        if self.current_mode == GhostMode.EATEN:
+            return
+        self.current_mode = GhostMode.FRIGHTENED
+        self._frightened_time_left = (
+            self.FRIGHTENED_DURATION if duration is None else duration)
+
+    def get_eaten(self) -> bool:
+        """Marks the ghost as eaten if it was edible.
+
+        Returns:
+            True if it was eaten, False if it was not edible (so the
+            caller knows the player should lose a life instead).
+        """
+        if not self.is_edible():
+            return False
+        self.current_mode = GhostMode.EATEN
+        self._frightened_time_left = 0.0
+        self._house_time_left = self.HOUSE_DELAY
+        return True
+
+    def change_mode(self, new_mode: GhostMode) -> None:
+        """Changes the ghost's current behavior mode."""
+        if new_mode == GhostMode.FRIGHTENED:
+            self.become_frightened()
+        else:
+            self.current_mode = new_mode
+
+    # ---- update loop --------------------------------------------------
 
     def update(self,
                delta_time: float,
                player_position: tuple[int, int],
                player_direction: Direction = Direction.NONE,
                blinky_position: tuple[int, int] | None = None) -> None:
-        """Advances the ghost according to the elapsed time.
+        """Advances timers and movement according to the elapsed time.
 
         Args:
             delta_time: Seconds since the previous update.
@@ -59,14 +114,37 @@ class Ghost(Entity):
         """
         if delta_time <= 0:
             return
-        self._time_accumulator += min(delta_time, self.MAX_DELTA_TIME)
-        step_time = 1.0 / self.speed
-        while self._time_accumulator >= step_time:
-            self._time_accumulator -= step_time
+        capped = min(delta_time, self.MAX_DELTA_TIME)
+        self._tick_timers(capped)
+        self._time_accumulator += capped
+        while self._time_accumulator >= 1.0 / self._current_speed():
+            self._time_accumulator -= 1.0 / self._current_speed()
             direction = self.get_next_move(
                 player_position, player_direction, blinky_position)
             if direction != Direction.NONE:
                 self.move(direction)
+
+    def _current_speed(self) -> float:
+        """Returns the speed (tiles/second) for the current mode."""
+        if self.current_mode == GhostMode.FRIGHTENED:
+            return self.speed * self.FRIGHTENED_SPEED_FACTOR
+        if self.current_mode == GhostMode.EATEN:
+            return self.speed * self.EATEN_SPEED_FACTOR
+        return self.speed
+
+    def _tick_timers(self, delta_time: float) -> None:
+        """Counts down the mode timers and applies their transitions."""
+        if self.current_mode == GhostMode.FRIGHTENED:
+            self._frightened_time_left -= delta_time
+            if self._frightened_time_left <= 0:
+                self.current_mode = GhostMode.CHASE
+        elif (self.current_mode == GhostMode.EATEN
+                and self.current_position == self.spawn_position):
+            self._house_time_left -= delta_time
+            if self._house_time_left <= 0:
+                self.current_mode = GhostMode.CHASE
+
+    # ---- decisions ----------------------------------------------------
 
     def get_next_move(self,
                       player_position: tuple[int, int],
@@ -103,7 +181,8 @@ class Ghost(Entity):
         return Direction.NONE
 
     def _flee_direction(self) -> Direction:
-        """Returns the direction that gets farthest from the target."""
+        """Returns the direction that gets farthest (walking) from target."""
+        distances = bfs_distances(self.maze_reference, self.target_position)
         best_direction = Direction.NONE
         best_distance = -1
         for direction, (dx, dy) in DIRECTION_DELTAS.items():
@@ -113,21 +192,16 @@ class Ghost(Entity):
                 self.current_position[0] + dx, self.current_position[1] + dy)
             if not self.maze_reference.is_path(next_position):
                 continue
-            distance = (
-                abs(next_position[0] - self.target_position[0])
-                + abs(next_position[1] - self.target_position[1])
-            )
+            distance = distances.get(next_position, 0)
             if distance > best_distance:
                 best_distance = distance
                 best_direction = direction
         return best_direction
-
-    def change_mode(self, new_mode: GhostMode) -> None:
-        """Changes the ghost's current behavior mode."""
-        self.current_mode = new_mode
 
     def respawn(self) -> None:
         """Resets the ghost to its spawn point and returns it to chase mode."""
         super().respawn()
         self.current_mode = GhostMode.CHASE
         self._time_accumulator = 0.0
+        self._frightened_time_left = 0.0
+        self._house_time_left = self.HOUSE_DELAY
