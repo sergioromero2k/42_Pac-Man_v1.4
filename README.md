@@ -68,3 +68,6 @@ ghost_ai.py         OK, OK
 DIA-8
 ghost.py            OK
 pathfinding.py      OK
+
+DIA-9
+game_state.py       OK
