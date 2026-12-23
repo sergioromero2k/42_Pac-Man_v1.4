@@ -71,3 +71,5 @@ pathfinding.py      OK
 
 DIA-9
 game_state.py       OK
+
+DIA-10
